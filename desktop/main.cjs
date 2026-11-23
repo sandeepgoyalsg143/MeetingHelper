@@ -6,6 +6,7 @@ const { fork, execFile, spawn } = require('node:child_process');
 const { randomBytes } = require('node:crypto');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { fileURLToPath, pathToFileURL } = require('node:url');
 
 const smokeTest = process.argv.includes('--smoke-test') || process.argv.includes('--overlay-smoke-test');
 const remoteApiUrl = smokeTest ? undefined : process.env.MEETING_HELPER_API_URL;
@@ -35,9 +36,21 @@ function validateRemoteApiUrl(value) {
   return url.origin + url.pathname.replace(/\/+$/, '');
 }
 
+// Compare as normalized file paths: URL spelling differs with spaces, non-ASCII, or drive-letter case.
+function sameFile(frameUrl, expectedUrl) {
+  try {
+    const actual = new URL(frameUrl);
+    if (actual.protocol !== 'file:') return false;
+    const norm = value => path.normalize(fileURLToPath(value)).toLowerCase();
+    return norm(actual.href.split(/[?#]/)[0]) === norm(expectedUrl);
+  } catch { return false; }
+}
+
 function trusted(event) {
   return window && event.sender === window.webContents && event.senderFrame === window.webContents.mainFrame &&
     event.senderFrame.url === rendererUrl;
+  return Boolean(window) && event.sender === window.webContents &&
+    event.senderFrame === window.webContents.mainFrame && sameFile(event.senderFrame.url, rendererUrl);
 }
 
 function publishControlsState() {
@@ -77,6 +90,7 @@ function toggleCaptureExclusion() {
 function trustedControls(event) {
   return controlsWindow && event.sender === controlsWindow.webContents &&
     event.senderFrame === controlsWindow.webContents.mainFrame && event.senderFrame.url === controlsUrl;
+    event.senderFrame === controlsWindow.webContents.mainFrame && sameFile(event.senderFrame.url, controlsUrl);
 }
 
 function showControls() {
@@ -466,3 +480,4 @@ app.on('will-quit', () => {
   pasteController?.dispose();
   if (child && child.exitCode === null) child.kill();
 });
+
