@@ -18,7 +18,7 @@
     "verify:sap": "node scripts/verify-sap.js",
     "test:ui": "electron . --smoke-test",
     "test:overlay": "electron . --overlay-smoke-test",
-    "package:win": "electron-builder --win portable"
+    "package:win": "electron-builder --win nsis portable"
   },
   "dependencies": {
     "mammoth": "^1.11.0",
@@ -47,10 +47,34 @@
       "desktop/**/*",
       "server/**/*",
       "scripts/desktop-smoke.cjs",
-      "package.json"
+      "package.json",
+      "!**/*.map",
+      "!**/*.md",
+      "!**/*.d.ts",
+      "!**/*.d.mts",
+      "!**/test/**",
+      "!**/docs/**",
+      "!node_modules/pdfjs-dist/types/**",
+      "!node_modules/pdfjs-dist/web/**",
+      "!node_modules/pdfjs-dist/image_decoders/**",
+      "!node_modules/underscore/amd/**",
+      "!node_modules/underscore/cjs/**",
+      "!node_modules/underscore/modules/**"
     ],
     "win": {
-      "target": "portable"
-    }
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "electronLanguages": [
+      "en-US"
+    ],
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true
+    },
+    "compression": "maximum"
   }
 }
