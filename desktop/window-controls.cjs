@@ -1,18 +1,20 @@
 const RESTORE_SHORTCUT = 'Control+Alt+Space';
 const GHOST_SHORTCUT = 'Control+Alt+G';
 const CAPTURE_SHORTCUT = 'Control+Alt+V';
+const TASKBAR_SHORTCUT = 'Control+Alt+T';
 const NAV_SHORTCUTS = ['Control+Alt+1', 'Control+Alt+2', 'Control+Alt+3'];
 
-exports.createWindowControls = async ({ app, window, globalShortcut, Tray, Menu, onWarning, onOverlayState = () => {}, onNavigate = () => {}, onShowControls = () => {}, onToggleCaptureExclusion = () => {}, controlsAvailable = () => false }) => {
+exports.createWindowControls = async ({ app, window, globalShortcut, Tray, Menu, onWarning, onOverlayState = () => {}, onNavigate = () => {}, onShowControls = () => {}, onToggleCaptureExclusion = () => {}, onToggleTaskbar = () => {}, controlsAvailable = () => false }) => {
   let tray;
   let shortcutRegistered = false;
   let ghostShortcutRegistered = false;
   let captureShortcutRegistered = false;
+  let taskbarShortcutRegistered = false;
   const navigationShortcuts = [false, false, false];
   let ghost = false;
   let ghostOpacity = 60;
   const overlayState = () => ({
-    ghost, ghostOpacity, ghostShortcutRegistered, captureShortcutRegistered, navigationShortcuts,
+    ghost, ghostOpacity, ghostShortcutRegistered, captureShortcutRegistered, taskbarShortcutRegistered, navigationShortcuts,
     restoreShortcutRegistered: shortcutRegistered
   });
   const setOverlay = (enabled, opacity = ghostOpacity) => {
@@ -108,6 +110,11 @@ exports.createWindowControls = async ({ app, window, globalShortcut, Tray, Menu,
   } catch {
     captureShortcutRegistered = false;
   }
+  try {
+    taskbarShortcutRegistered = globalShortcut.register(TASKBAR_SHORTCUT, onToggleTaskbar);
+  } catch {
+    taskbarShortcutRegistered = false;
+  }
   NAV_SHORTCUTS.forEach((shortcut, index) => {
     try {
       navigationShortcuts[index] = globalShortcut.register(shortcut, () => onNavigate(index + 1));
@@ -128,6 +135,10 @@ exports.createWindowControls = async ({ app, window, globalShortcut, Tray, Menu,
       if (ghostShortcutRegistered) {
         globalShortcut.unregister(GHOST_SHORTCUT);
         ghostShortcutRegistered = false;
+      }
+      if (taskbarShortcutRegistered) {
+        globalShortcut.unregister(TASKBAR_SHORTCUT);
+        taskbarShortcutRegistered = false;
       }
       if (captureShortcutRegistered) {
         globalShortcut.unregister(CAPTURE_SHORTCUT);
