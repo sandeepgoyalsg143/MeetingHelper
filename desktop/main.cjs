@@ -37,7 +37,7 @@ function validateRemoteApiUrl(value) {
 }
 
 // Compare as normalized file paths: URL spelling differs with spaces, non-ASCII, or drive-letter case.
-function sameFile(frameUrl, expectedUrl) {
+function sameFile(frameUrl, expectedUrl) { 
   try {
     const actual = new URL(frameUrl);
     if (actual.protocol !== 'file:') return false;
