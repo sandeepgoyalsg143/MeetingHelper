@@ -5,7 +5,6 @@ require('../config/load-env.cjs')({ packaged: app.isPackaged });
 const { fork, execFile, spawn } = require('node:child_process');
 const { randomBytes } = require('node:crypto');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
 const { fileURLToPath, pathToFileURL } = require('node:url');
 
 const smokeTest = process.argv.includes('--smoke-test') || process.argv.includes('--overlay-smoke-test');
@@ -22,6 +21,7 @@ let sessionToken;
 let windowControls;
 let pasteController;
 let captureExcluded = true;
+let taskbarHidden = false;
 const windowControlWarnings = [];
 const token = randomBytes(32).toString('hex');
 
@@ -37,7 +37,7 @@ function validateRemoteApiUrl(value) {
 }
 
 // Compare as normalized file paths: URL spelling differs with spaces, non-ASCII, or drive-letter case.
-function sameFile(frameUrl, expectedUrl) { 
+function sameFile(frameUrl, expectedUrl) {
   try {
     const actual = new URL(frameUrl);
     if (actual.protocol !== 'file:') return false;
@@ -47,8 +47,6 @@ function sameFile(frameUrl, expectedUrl) {
 }
 
 function trusted(event) {
-  return window && event.sender === window.webContents && event.senderFrame === window.webContents.mainFrame &&
-    event.senderFrame.url === rendererUrl;
   return Boolean(window) && event.sender === window.webContents &&
     event.senderFrame === window.webContents.mainFrame && sameFile(event.senderFrame.url, rendererUrl);
 }
@@ -58,10 +56,18 @@ function publishControlsState() {
   controlsWindow.webContents.send('controls-state', {
     ...windowControls?.overlayState,
     captureExcluded,
+    taskbarHidden,
     restoreShortcutRegistered: windowControls?.shortcutRegistered ?? false,
     minimized: window.isMinimized(),
     maximized: window.isMaximized()
   });
+}
+
+function toggleTaskbar() {
+  taskbarHidden = !taskbarHidden;
+  if (window && !window.isDestroyed()) window.setSkipTaskbar(taskbarHidden);
+  publishControlsState();
+  return taskbarHidden;
 }
 
 function setCaptureExclusion(excluded) {
@@ -89,7 +95,6 @@ function toggleCaptureExclusion() {
 
 function trustedControls(event) {
   return controlsWindow && event.sender === controlsWindow.webContents &&
-    event.senderFrame === controlsWindow.webContents.mainFrame && event.senderFrame.url === controlsUrl;
     event.senderFrame === controlsWindow.webContents.mainFrame && sameFile(event.senderFrame.url, controlsUrl);
 }
 
@@ -314,6 +319,7 @@ app.whenReady().then(async () => {
     app, window, globalShortcut, Tray, Menu,
     onShowControls: showControls,
     onToggleCaptureExclusion: toggleCaptureExclusion,
+    onToggleTaskbar: toggleTaskbar,
     controlsAvailable: () => Boolean(controlsWindow && !controlsWindow.isDestroyed() && controlsWindow.isVisible()),
     onOverlayState(state) {
       if (!window.isDestroyed()) window.webContents.send('overlay-state', { ...state, captureExcluded });
@@ -337,11 +343,11 @@ app.whenReady().then(async () => {
     x: workArea.x + workArea.width - 286,
     y: workArea.y + 48,
     width: 270,
-    height: 390,
+    height: 480,
     minWidth: 270,
     maxWidth: 270,
-    minHeight: 390,
-    maxHeight: 390,
+    minHeight: 480,
+    maxHeight: 480,
     frame: false,
     resizable: false,
     show: false,
@@ -368,11 +374,14 @@ app.whenReady().then(async () => {
     showControls();
     return { ok: true };
   });
-  ipcMain.handle('controls-action', (event, action) => {
+  ipcMain.handle('controls-action', async (event, action) => {
     if (!trustedControls(event) || typeof action !== 'string') throw new Error('Untrusted window action.');
     if (action === 'hide-controls') {
       controlsWindow.hide();
       return { ok: true };
+    }
+    if (action === 'toggle-taskbar') {
+      return { ok: true, taskbarHidden: toggleTaskbar() };
     }
     if (action === 'toggle-ghost') {
       windowControls.toggleGhost();
@@ -480,4 +489,3 @@ app.on('will-quit', () => {
   pasteController?.dispose();
   if (child && child.exitCode === null) child.kill();
 });
-
