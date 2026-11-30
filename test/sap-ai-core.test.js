@@ -124,7 +124,7 @@ test('live structured output settings reach native SAP Gemini inference unchange
   const config = inferenceCalls().at(-1).body.generationConfig;
   assert.equal(config.responseMimeType, 'application/json');
   assert.deepEqual(config.responseSchema.required, ['transcript', 'answer']);
-  assert.equal(config.maxOutputTokens, 1024);
+  assert.equal(config.maxOutputTokens, 4096);
 });
 
 test('missing configuration is explicit, never falls back to a Gemini API key, and makes no requests', async () => {
