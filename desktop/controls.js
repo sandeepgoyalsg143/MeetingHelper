@@ -12,6 +12,9 @@ function render(state) {
   $('toggle-capture-exclusion').classList.toggle('on', !state.captureExcluded);
   $('capture-status').textContent = `${state.captureExcluded ? 'Capture exclusion requested' : 'Capture exclusion off; window may appear in shares'}. ` +
     `${state.captureShortcutRegistered ? 'Ctrl+Alt+V toggles this setting.' : 'Ctrl+Alt+V unavailable; use this button.'} Not guaranteed in every sharing mode.`;
+  $('toggle-taskbar').textContent = state.taskbarHidden ? 'Show in taskbar' : 'Hide from taskbar';
+  $('toggle-taskbar').classList.toggle('on', Boolean(state.taskbarHidden));
+  $('taskbar-status').textContent = (state.taskbarShortcutRegistered ? 'Ctrl+Alt+T toggles' : 'Ctrl+Alt+T unavailable; use this button to toggle') + ' the taskbar button.';
   document.querySelectorAll('[data-action^="part-"]').forEach(button => {
     const index = Number(button.dataset.action.slice(-1)) - 1;
     const shortcut = button.querySelector('kbd');
